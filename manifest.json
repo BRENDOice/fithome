@@ -1,0 +1,44 @@
+{
+  "name": "FitHome PRO — Treino & Nutrição",
+  "short_name": "FitHome PRO",
+  "description": "Dashboard pessoal de treino em casa (ABC Turno Único, 2 Turnos, Full Body), evolução de peso/cargas e nutrição acessível.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#03060f",
+  "theme_color": "#03060f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Abrir Treinos",
+      "short_name": "Treinos",
+      "url": "./index.html#workout"
+    },
+    {
+      "name": "Registrar Evolução",
+      "short_name": "Evolução",
+      "url": "./index.html#progress"
+    }
+  ]
+}
