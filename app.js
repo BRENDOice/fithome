@@ -49,8 +49,8 @@ let state = {
         lastFired: {}
     },
     profile: {
-        name: 'Brendo', age: 19, gender: 'male', weight: 53.0, height: 168,
-        activity: 1.375, surplus: 450, targetCalories: 2492, targetProtein: 106, targetWaterMl: 2100
+        name: '', age: null, gender: 'male', weight: null, height: null,
+        activity: 1.375, surplus: 450, targetCalories: 2000, targetProtein: 100, targetWaterMl: 2000, configured: false
     },
     bowl: {
         leitepo: 30, aveia: 50, banana: 2, neston: 30, nescau: 0, condensado: 0, includeInPantry: false
@@ -186,18 +186,14 @@ function installPWA() {
 window.addEventListener('DOMContentLoaded', () => {
     loadState();
 
-    if (state.weightHistory.length === 0) {
-        state.weightHistory.push({ date: todayISO(), weight: Number(state.profile.weight) || 53.0 });
-    }
-
-    // Perfil
-    $('input-name').value = state.profile.name;
-    $('input-age').value = state.profile.age;
-    $('input-gender').value = state.profile.gender;
-    $('input-weight').value = state.profile.weight;
-    $('input-height').value = state.profile.height;
-    $('input-activity').value = String(state.profile.activity);
-    $('input-surplus').value = String(state.profile.surplus);
+    // Perfil (começa limpo para novos visitantes — sem expor dados pessoais!)
+    $('input-name').value = state.profile.name || '';
+    $('input-age').value = state.profile.age ? String(state.profile.age) : '';
+    $('input-gender').value = state.profile.gender || 'male';
+    $('input-weight').value = state.profile.weight ? String(state.profile.weight) : '';
+    $('input-height').value = state.profile.height ? String(state.profile.height) : '';
+    $('input-activity').value = String(state.profile.activity || 1.375);
+    $('input-surplus').value = String(state.profile.surplus || 450);
 
     // Toggles de treino
     $('auto-rest-toggle').checked = Boolean(state.autoRest);
@@ -1130,14 +1126,14 @@ function loadCloudConfigToUI() {
     const cfg = getCloudCfg();
     if ($('cloud-url')) $('cloud-url').value = cfg.url || '';
     if ($('cloud-key')) $('cloud-key').value = cfg.anonKey || '';
-    if ($('cloud-id')) $('cloud-id').value = cfg.syncId || 'brendo_fithome';
+    if ($('cloud-id')) $('cloud-id').value = cfg.syncId || '';
 }
 
 function saveCloudConfig() {
     const cfg = {
         url: $('cloud-url').value.trim().replace(/\/+$/, ''),
         anonKey: $('cloud-key').value.trim(),
-        syncId: $('cloud-id').value.trim() || 'brendo_fithome'
+        syncId: $('cloud-id').value.trim() || 'meu_fithome'
     };
     localStorage.setItem(CLOUD_KEY, JSON.stringify(cfg));
     showToast('Configuração de nuvem salva neste aparelho.', 'fa-cloud');
@@ -1258,14 +1254,58 @@ function startReminderWatcher() {
 // =========================================================================
 // PERFIL & METAS
 // =========================================================================
+function clearAllLocalData() {
+    if (!confirm('Apagar TODOS os seus dados salvos neste aparelho (perfil, séries, peso, PRs, água e dispensa)?')) return;
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem('fithome_pro_state_v3');
+        localStorage.removeItem('fithome_pro_state_v2');
+        localStorage.removeItem(CLOUD_KEY);
+    } catch (e) {}
+    location.reload();
+}
+
 function calculateMetrics(notify = false) {
-    const name = $('input-name').value.trim() || 'Brendo';
-    const age = Math.max(12, Math.min(90, parseInt($('input-age').value, 10) || 19));
+    const rawName = $('input-name').value.trim();
+    const rawAge = parseInt($('input-age').value, 10);
+    const rawWeight = parseFloat($('input-weight').value);
+    const rawHeight = parseInt($('input-height').value, 10);
     const gender = $('input-gender').value === 'female' ? 'female' : 'male';
-    const weight = Math.max(30, Math.min(250, parseFloat($('input-weight').value) || 53));
-    const height = Math.max(120, Math.min(230, parseInt($('input-height').value, 10) || 168));
     const activity = parseFloat($('input-activity').value) || 1.375;
     const surplus = parseInt($('input-surplus').value, 10) || 450;
+
+    const isComplete = !isNaN(rawAge) && !isNaN(rawWeight) && !isNaN(rawHeight) && rawAge >= 12 && rawWeight >= 30 && rawHeight >= 120;
+
+    if (!isComplete) {
+        $('res-imc').textContent = '—';
+        $('res-imc-status').textContent = 'Preencha seus dados';
+        $('res-tmb').textContent = '—';
+        $('res-get').textContent = '—';
+        $('res-target-cal').textContent = '—';
+        $('res-prot-grams').textContent = '—';
+        $('res-prot-cal').textContent = 'Informe peso e altura';
+        $('bar-prot').style.width = '0%';
+        $('res-carb-grams').textContent = '—';
+        $('res-carb-cal').textContent = 'Informe peso e altura';
+        $('bar-carb').style.width = '0%';
+        $('res-fat-grams').textContent = '—';
+        $('res-fat-cal').textContent = 'Informe peso e altura';
+        $('bar-fat').style.width = '0%';
+        $('res-water').textContent = '—';
+        $('res-gain').textContent = '—';
+        $('quick-status-text').textContent = 'Configure seu perfil';
+        $('pantry-heading-cal').textContent = 'sua meta';
+        updateShakeCalc(false);
+        calculatePantry();
+        renderWaterCard();
+        if (notify) showToast('Preencha idade, peso e altura para calcular.', 'fa-circle-info');
+        return;
+    }
+
+    const name = rawName || 'Atleta';
+    const age = Math.min(90, rawAge);
+    const weight = Math.min(250, rawWeight);
+    const height = Math.min(230, rawHeight);
 
     const imcNum = weight / ((height / 100) ** 2);
     let imcStatus = 'Faixa Saudável';
@@ -1289,7 +1329,7 @@ function calculateMetrics(notify = false) {
     const carbPct = Math.max(0, 100 - protPct - fatPct);
     const targetWaterMl = Math.round(weight * 40 / 50) * 50;
 
-    state.profile = { name, age, gender, weight, height, activity, surplus, targetCalories: targetCal, targetProtein: protGrams, targetWaterMl };
+    state.profile = { name: rawName, age, gender, weight, height, activity, surplus, targetCalories: targetCal, targetProtein: protGrams, targetWaterMl, configured: true };
 
     $('res-imc').textContent = imcNum.toFixed(1);
     $('res-imc-status').textContent = imcStatus;
@@ -1314,7 +1354,7 @@ function calculateMetrics(notify = false) {
     calculatePantry();
     renderWaterCard();
     saveState();
-    if (notify) showToast('Perfil e metas atualizados!', 'fa-check');
+    if (notify) showToast('Perfil e metas salvos neste aparelho!', 'fa-check');
 }
 
 // =========================================================================
@@ -1486,8 +1526,8 @@ function calculatePantry() {
         $('pantry-bowl-badge').classList.add('hidden');
     }
 
-    const tP = state.profile.targetProtein || 106;
-    const tC = state.profile.targetCalories || 2492;
+    const tP = state.profile.targetProtein || 100;
+    const tC = state.profile.targetCalories || 2000;
     $('pantry-total-prot').textContent = `${Math.round(totalProt)}g`;
     $('pantry-total-cal').textContent = `${Math.round(totalCal)} kcal`;
     $('pantry-prot-progress-label').textContent = `${Math.round(totalProt)} / ${tP}g`;
@@ -1511,7 +1551,7 @@ function addWater(deltaMl) {
     state.waterLog[k] = Math.max(0, cur + deltaMl);
     saveState();
     renderWaterCard();
-    if (deltaMl > 0 && state.waterLog[k] >= (state.profile.targetWaterMl || 2100) && cur < (state.profile.targetWaterMl || 2100)) {
+    if (deltaMl > 0 && state.waterLog[k] >= (state.profile.targetWaterMl || 2000) && cur < (state.profile.targetWaterMl || 2000)) {
         vibrate([40, 40, 90]);
         showToast('Meta diária de água batida!', 'fa-droplet');
     }
@@ -1524,7 +1564,7 @@ function resetWaterToday() {
 }
 
 function renderWaterCard() {
-    const target = state.profile.targetWaterMl || 2100;
+    const target = state.profile.targetWaterMl || 2000;
     const cur = state.waterLog[todayISO()] || 0;
     const pct = Math.min(100, Math.round((cur / target) * 100));
     if ($('water-value')) $('water-value').textContent = `${(cur / 1000).toFixed(2)} L / ${(target / 1000).toFixed(1)} L`;
