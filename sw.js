@@ -1,7 +1,10 @@
-const CACHE_NAME = 'fithome-pro-v3';
+const CACHE_NAME = 'fithome-pro-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './styles.css',
+  './data.js',
+  './app.js',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
@@ -30,7 +33,10 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Local app shell: network-first with cache fallback so updates arrive fast
+  // Never cache Supabase/cloud sync API calls
+  if (url.pathname.includes('/rest/v1/')) return;
+
+  // Local app shell: network-first with cache fallback
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)
@@ -46,7 +52,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // External CDN assets (fonts, tailwind, icons): cache-first for snappy offline support
+  // External fonts/icons: cache-first for snappy offline support
   event.respondWith(
     caches.match(req).then((cached) => {
       if (cached) return cached;
