@@ -231,6 +231,8 @@ window.addEventListener('DOMContentLoaded', () => {
     renderWorkout();
     renderProgressTab();
     startReminderWatcher();
+    initAmbientParticles();
+    initScrollHeader();
 
     const hashTab = window.location.hash.replace('#', '');
     const validTabs = ['profile', 'workout', 'progress', 'anatomy', 'nutrition', 'dailyfood', 'progression'];
@@ -296,7 +298,33 @@ function switchTab(tabId, persist = true) {
     state.activeTab = tabId;
     if (tabId === 'progress') renderProgressTab();
     if (tabId === 'dailyfood') renderWaterCard();
+    updateTimerDisplay(restJustFinished);
     if (persist) saveState();
+}
+
+function initAmbientParticles() {
+    const container = $('particles');
+    if (!container || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    container.innerHTML = '';
+    const count = window.innerWidth < 520 ? 10 : window.innerWidth < 900 ? 16 : 24;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < count; i++) {
+        const dot = document.createElement('span');
+        dot.className = i % 3 === 0 ? 'particle amber' : 'particle';
+        dot.style.left = `${Math.random() * 100}%`;
+        dot.style.animationDuration = `${13 + Math.random() * 12}s`;
+        dot.style.animationDelay = `${Math.random() * -18}s`;
+        frag.appendChild(dot);
+    }
+    container.appendChild(frag);
+}
+
+function initScrollHeader() {
+    const header = document.querySelector('.app-header');
+    if (!header) return;
+    const sync = () => header.classList.toggle('scrolled', window.scrollY > 18);
+    window.addEventListener('scroll', sync, { passive: true });
+    sync();
 }
 
 function openModal(id) {
@@ -1679,24 +1707,50 @@ function formatTime(sec) {
     return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 }
 
+let stickyCollapsed = false;
+
+function toggleStickyCollapse() {
+    stickyCollapsed = !stickyCollapsed;
+    const bar = $('sticky-rest-bar');
+    const btn = $('sticky-collapse-btn');
+    if (bar) bar.classList.toggle('is-collapsed', stickyCollapsed);
+    if (btn) {
+        btn.innerHTML = stickyCollapsed ? '<i class="fa-solid fa-chevron-up"></i>' : '<i class="fa-solid fa-chevron-down"></i>';
+        btn.title = stickyCollapsed ? 'Expandir timer' : 'Minimizar';
+    }
+}
+
 function updateTimerDisplay(finished = false) {
+    const isRunning = Boolean(restTimerInterval);
     const label = finished ? 'FIM!' : formatTime(restTime);
     const pct = restDuration > 0 ? Math.max(0, Math.round((restTime / restDuration) * 100)) : 0;
 
     if ($('timer-display')) $('timer-display').textContent = label;
     if ($('quick-rest-display')) $('quick-rest-display').textContent = label;
     if ($('sticky-rest-time')) $('sticky-rest-time').textContent = label;
+    if ($('sticky-rest-label')) {
+        $('sticky-rest-label').textContent = finished ? 'Concluído!' : isRunning ? 'Descansando' : 'Descanso Rápido';
+    }
     if ($('rest-progress-bar')) $('rest-progress-bar').style.width = `${pct}%`;
     if ($('sticky-rest-bar-fill')) $('sticky-rest-bar-fill').style.width = `${pct}%`;
 
-    const iconHtml = restTimerInterval ? '<i class="fa-solid fa-pause"></i>' : '<i class="fa-solid fa-play"></i>';
+    const iconHtml = isRunning ? '<i class="fa-solid fa-pause"></i>' : '<i class="fa-solid fa-play"></i>';
     if ($('quick-rest-toggle')) $('quick-rest-toggle').innerHTML = iconHtml;
     if ($('sticky-rest-toggle')) $('sticky-rest-toggle').innerHTML = iconHtml;
 
+    // Na aba Treinos, a barra flutuante acompanha SEMPRE a rolagem da tela!
+    // Nas outras abas, aparece só enquanto o timer está rodando ou acabou de finalizar.
     const bar = $('sticky-rest-bar');
     if (bar) {
-        bar.classList.toggle('hidden', !restTimerInterval && !restJustFinished);
+        const shouldShow = state.activeTab === 'workout' || isRunning || finished;
+        bar.classList.toggle('hidden', !shouldShow);
+        bar.classList.toggle('is-running', isRunning);
+        bar.classList.toggle('is-finished', finished);
+        bar.classList.toggle('is-collapsed', stickyCollapsed && !finished);
     }
+    // Quando parado mostra presets rápidos (45/60/90s); quando rodando mostra +15s
+    if ($('sticky-presets')) $('sticky-presets').classList.toggle('hidden', isRunning);
+    if ($('sticky-add15-btn')) $('sticky-add15-btn').classList.toggle('hidden', !isRunning);
 }
 
 function setRestTimer(s) {

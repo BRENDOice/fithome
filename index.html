@@ -27,14 +27,19 @@
 </head>
 <body>
 
-    <!-- BACKGROUND TECNOLÓGICO -->
+    <!-- BACKGROUND TECNOLÓGICO (Estilo portfólio, mantendo paleta esmeralda/âmbar e leitura limpa) -->
     <div class="tech-bg" aria-hidden="true">
         <div class="tech-grid"></div>
         <div class="tech-lines"></div>
+        <div class="hero-rings">
+            <div class="ring ring-1"></div>
+            <div class="ring ring-2"></div>
+        </div>
         <div class="nebula nebula-emerald"></div>
         <div class="nebula nebula-amber"></div>
         <div class="nebula nebula-sky"></div>
         <div class="scanline"></div>
+        <div class="particles" id="particles"></div>
     </div>
 
     <!-- HEADER -->
@@ -648,23 +653,29 @@
         <p class="font-mono">Privacidade local: seus dados ficam salvos apenas no seu dispositivo</p>
     </footer>
 
-    <!-- STICKY FLOATING REST BAR (Aparece somente enquanto o descanso está rodando/terminando) -->
-    <div id="sticky-rest-bar" class="sticky-rest-bar hidden" role="status" aria-live="polite">
+    <!-- STICKY FLOATING REST BAR (Sempre acessível na aba Treinos ao descer a tela!) -->
+    <div id="sticky-rest-bar" class="sticky-rest-bar hidden" role="region" aria-label="Timer de descanso flutuante">
         <div class="sticky-rest-top">
-            <div class="row-wrap">
-                <i class="fa-solid fa-stopwatch text-amber"></i>
+            <div class="row-wrap" style="gap:0.55rem; flex-wrap:nowrap;">
+                <div class="sticky-icon-wrap"><i class="fa-solid fa-stopwatch"></i></div>
                 <div>
-                    <span class="stat-label" style="display:block;">Descanso</span>
+                    <span id="sticky-rest-label" class="stat-label" style="display:block;">Descanso Rápido</span>
                     <span id="sticky-rest-time" class="sticky-rest-time">01:00</span>
                 </div>
             </div>
-            <div class="row-wrap">
-                <button type="button" onclick="addRestSeconds(15)" class="btn btn-xs btn-ghost">+15s</button>
-                <button type="button" id="sticky-rest-toggle" onclick="toggleRestTimer()" class="btn btn-xs btn-amber" aria-label="Pausar ou retomar"><i class="fa-solid fa-pause"></i></button>
-                <button type="button" onclick="skipRestTimer()" class="btn btn-xs btn-soft-rose">Pular</button>
+            <div class="sticky-rest-controls">
+                <div class="sticky-presets" id="sticky-presets">
+                    <button type="button" onclick="quickSetRest(45)" class="preset-btn btn-xs">45s</button>
+                    <button type="button" onclick="quickSetRest(60)" class="preset-btn btn-xs">60s</button>
+                    <button type="button" onclick="quickSetRest(90)" class="preset-btn btn-xs">90s</button>
+                </div>
+                <button type="button" id="sticky-add15-btn" onclick="addRestSeconds(15)" class="btn btn-xs btn-ghost hidden">+15s</button>
+                <button type="button" id="sticky-rest-toggle" onclick="toggleRestTimer()" class="btn btn-xs btn-amber" aria-label="Iniciar ou pausar descanso"><i class="fa-solid fa-play"></i></button>
+                <button type="button" id="sticky-reset-btn" onclick="skipRestTimer()" class="btn btn-xs btn-soft-rose" aria-label="Resetar descanso" title="Resetar / Pular"><i class="fa-solid fa-rotate-left"></i></button>
+                <button type="button" id="sticky-collapse-btn" onclick="toggleStickyCollapse()" class="btn btn-xs btn-ghost" aria-label="Minimizar ou expandir timer" title="Minimizar"><i class="fa-solid fa-chevron-down"></i></button>
             </div>
         </div>
-        <div class="progress-track"><div id="sticky-rest-bar-fill" class="progress-fill amber" style="width:100%"></div></div>
+        <div class="progress-track sticky-track"><div id="sticky-rest-bar-fill" class="progress-fill amber" style="width:100%"></div></div>
     </div>
 
     <!-- BOTTOM NAVIGATION (Mobile) -->
